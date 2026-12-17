@@ -19,8 +19,11 @@ function getJwks() {
 export async function authenticateJWT(req, res, next) {
   try {
     const resolver = getJwks();
-    const issuer = process.env.AUTH_ISSUER;
-    const audience = process.env.AUTH_AUDIENCE;
+    // Better Auth strips trailing slashes from its base URL when minting
+    // iss/aud claims, so normalize the same way here — a trailing slash in
+    // the dashboard env values would otherwise fail every verification.
+    const issuer = process.env.AUTH_ISSUER?.trim().replace(/\/+$/, "");
+    const audience = process.env.AUTH_AUDIENCE?.trim().replace(/\/+$/, "");
     if (!resolver || !issuer || !audience) {
       return fail(res, 500, "Authentication is not configured on the server");
     }

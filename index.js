@@ -17,7 +17,11 @@ const PORT = process.env.PORT || 5000;
 function allowedOrigins() {
   const fromEnv = (process.env.FRONTEND_URL || "http://localhost:3000")
     .split(",")
-    .map((s) => s.trim())
+    // Browsers send Origin without a trailing slash
+    // ("https://example.com"), so a FRONTEND_URL copied with one
+    // ("https://example.com/") must be normalized or CORS rejects every
+    // browser request.
+    .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
   return fromEnv;
 }
@@ -31,7 +35,9 @@ app.use(
         process.env.NODE_ENV !== "production" &&
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
       if (allowed.includes(origin) || isLocalDevOrigin) return callback(null, true);
-      return callback(new Error("Origin not allowed by CORS"));
+      const corsError = new Error("Origin not allowed by CORS");
+      corsError.status = 403;
+      return callback(corsError);
     },
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
